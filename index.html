@@ -608,7 +608,7 @@ function drawSummary(view){
    ${srows.length?`<div class="tbl-wrap"><table class="t sum-t"><thead><tr><th>교육일</th><th>시간</th><th>교육과정</th><th>회차</th><th>대상</th><th>입실</th><th>이수</th><th>확인필요</th><th>미이수</th><th>이수율</th></tr></thead>
     <tbody>${srows.map(r=>`<tr><td>${esc(r.x.date)}</td><td>${esc(r.x.start)}~${esc(r.x.end)}</td><td class="l">${esc(shortCourse(r.x.course))}</td><td>${esc(r.x.round)}</td><td>${r.tg}</td><td>${r.inN}</td><td><b>${r.ok}</b></td><td>${r.warn}</td><td>${r.bad}</td><td>${pct(r.ok,r.inN)}</td></tr>`).join('')}
     <tr class="tot"><td colspan="4" class="l">합계 (${srows.length}개 회차)</td><td>-</td><td>${sum('inN')}</td><td><b>${sum('ok')}</b></td><td>${sum('warn')}</td><td>${sum('bad')}</td><td>${pct(sum('ok'),sum('inN'))}</td></tr></tbody></table></div>`:'<div class="empty">선택한 과정의 회차가 없습니다.</div>'}
-   <div class="row between small" style="margin-top:14px"><span class="muted">기준: 현재 직원 명단 ${N}명 · 과정별 이수는 여러 회차 중 가장 좋은 결과 · 회차 이수율 = 이수 ÷ 입실 · 위쪽 부서·검색 필터와 관계없이 전체 기준</span><span>확인자: 인사팀 ______________ (서명)</span></div>`;
+   <div class="row small" style="margin-top:14px;justify-content:flex-end"><span>확인자: 인사팀 ______________ (서명)</span></div>`;
 }
 function mountStatus(){
   const years=[...new Set(st.sessions.map(s=>String(s.date).slice(0,4)))].sort().reverse();
