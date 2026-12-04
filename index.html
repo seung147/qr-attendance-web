@@ -581,13 +581,43 @@ function statusData(year){
       if(!cur || (RANK[x.result]||0)>(RANK[cur.result]||0)) map[x.c.empNo]={result:x.result,round:s.round,date:s.date}; }); });
   return {courses,best};
 }
+function drawSummary(view){
+  const el=document.getElementById('stSum'); if(!el) return;
+  const {sel,all}=view, N=all.length, pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+  if(!sel.length){ el.innerHTML='<div class="empty">교육과정을 하나 이상 선택하세요.</div>'; return; }
+  const doneN=all.filter(r=>r.done).length;
+  const courseOk=sel.map((c,i)=>all.filter(r=>r.cells[i]?.result==='이수').length);
+  // 부서별
+  const depts=teams().filter(t=>all.some(r=>r.e.team===t));
+  const drow=(name,rs)=>{ const ok=sel.map((c,i)=>rs.filter(r=>r.cells[i]?.result==='이수').length), d=rs.filter(r=>r.done).length;
+    return `<td class="l">${esc(name)}</td><td>${rs.length}</td>${ok.map(n=>`<td>${n} <span class="muted">(${pct(n,rs.length)})</span></td>`).join('')}<td><b>${d}</b></td><td>${rs.length-d}</td><td><b>${pct(d,rs.length)}</b></td>`; };
+  // 일자별(회차별)
+  const ses=st.sessions.filter(x=>String(x.date).slice(0,4)===st.sYear && sel.includes(x.course)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const srows=ses.map(x=>{ const m=summary(x), att=m.att, c=k=>att.filter(r=>r.result===k).length;
+    return {x, tg:m.tg.length, inN:att.length, ok:c('이수'), warn:c('확인필요')+c('동일기기 중복인증'), bad:c('미이수')+c('불참')}; });
+  const sum=k=>srows.reduce((a,r)=>a+r[k],0);
+  el.innerHTML=`<div class="print-only"><img src="logo.png" alt="${esc(ORG)}" style="height:22px"></div>
+   <div class="row between" style="margin-bottom:12px"><h2>${esc(st.sYear)}년 법정교육 이수 현황 요약</h2><span class="small muted tnum">출력일시 ${stamp(Date.now())}</span></div>
+   <h3 class="sum-h">1. 전체 현황</h3>
+   <div class="tbl-wrap"><table class="t sum-t"><thead><tr><th>대상 인원</th>${sel.map(c=>`<th>${esc(shortCourse(c))} 이수</th>`).join('')}<th>최종 완료</th><th>미완료</th><th>완료율</th></tr></thead>
+    <tbody><tr><td><b>${N}명</b></td>${courseOk.map(n=>`<td>${n}명 <span class="muted">(${pct(n,N)})</span></td>`).join('')}<td><b>${doneN}명</b></td><td>${N-doneN}명</td><td><b>${pct(doneN,N)}</b></td></tr></tbody></table></div>
+   <h3 class="sum-h">2. 부서별 현황</h3>
+   <div class="tbl-wrap"><table class="t sum-t"><thead><tr><th>부서명</th><th>인원</th>${sel.map(c=>`<th>${esc(shortCourse(c))}</th>`).join('')}<th>완료</th><th>미완료</th><th>완료율</th></tr></thead>
+    <tbody>${depts.map(t=>`<tr>${drow(t,all.filter(r=>r.e.team===t))}</tr>`).join('')}<tr class="tot">${drow('합계',all)}</tr></tbody></table></div>
+   <h3 class="sum-h">3. 일자별(회차별) 현황</h3>
+   ${srows.length?`<div class="tbl-wrap"><table class="t sum-t"><thead><tr><th>교육일</th><th>시간</th><th>교육과정</th><th>회차</th><th>대상</th><th>입실</th><th>이수</th><th>확인필요</th><th>미이수</th><th>이수율</th></tr></thead>
+    <tbody>${srows.map(r=>`<tr><td>${esc(r.x.date)}</td><td>${esc(r.x.start)}~${esc(r.x.end)}</td><td class="l">${esc(shortCourse(r.x.course))}</td><td>${esc(r.x.round)}</td><td>${r.tg}</td><td>${r.inN}</td><td><b>${r.ok}</b></td><td>${r.warn}</td><td>${r.bad}</td><td>${pct(r.ok,r.inN)}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="4" class="l">합계 (${srows.length}개 회차)</td><td>-</td><td>${sum('inN')}</td><td><b>${sum('ok')}</b></td><td>${sum('warn')}</td><td>${sum('bad')}</td><td>${pct(sum('ok'),sum('inN'))}</td></tr></tbody></table></div>`:'<div class="empty">선택한 과정의 회차가 없습니다.</div>'}
+   <div class="row between small" style="margin-top:14px"><span class="muted">기준: 현재 직원 명단 ${N}명 · 과정별 이수는 여러 회차 중 가장 좋은 결과 · 회차 이수율 = 이수 ÷ 입실 · 위쪽 부서·검색 필터와 관계없이 전체 기준</span><span>확인자: 인사팀 ______________ (서명)</span></div>`;
+}
 function mountStatus(){
   const years=[...new Set(st.sessions.map(s=>String(s.date).slice(0,4)))].sort().reverse();
   if(!st.sYear||!years.includes(st.sYear)) st.sYear=years[0]||String(new Date().getFullYear());
   st.sCourses=st.sCourses||null; st.sTeam=st.sTeam||''; st.sState=st.sState||''; st.sQ=st.sQ||''; st.sCF=st.sCF||{};
   app.innerHTML=shell('status',`
   <div class="row between no-print"><h1 style="font-size:20px">법정교육 이수 현황</h1>
-   <div class="row"><button class="btn" id="stMail">✉ 미완료자 메일</button><button class="btn" id="stCsv">엑셀(CSV) 다운로드</button><button class="btn pri" id="stPrint">인쇄 / PDF 저장</button></div></div>
+   <div class="row"><button class="btn" id="stMail">✉ 미완료자 메일</button><button class="btn" id="stCsv">엑셀(CSV) 다운로드</button><button class="btn pri" id="stPrint">명단 인쇄</button><button class="btn pri" id="stSumPrint">요약 인쇄</button></div></div>
+  <div class="seg no-print" role="tablist"><button class="seg-b" data-v="list">직원별 명단</button><button class="seg-b" data-v="sum">요약 (부서별·일자별)</button></div>
   <section class="card no-print" style="display:flex;flex-direction:column;gap:12px">
    <div class="row"><label class="f">연도<select class="in" id="fYear">${years.map(y=>`<option ${y===st.sYear?'selected':''}>${y}</option>`).join('')||`<option>${st.sYear}</option>`}</select></label>
    <label class="f">부서<select class="in" id="fTeam"></select></label>
@@ -596,7 +626,8 @@ function mountStatus(){
    <div><div class="small muted" style="margin-bottom:6px">포함할 교육과정 (선택한 과정을 모두 이수해야 '완료')</div><div class="teamcks" id="fCourses"></div></div>
   </section>
   <div class="tiles no-print" id="stTiles"></div>
-  <section class="card print-area"><div id="stHead"></div><div id="stTbl"></div><div id="stFoot"></div></section>`);
+  <section class="card print-area" id="stList"><div id="stHead"></div><div id="stTbl"></div><div id="stFoot"></div></section>
+  <section class="card print-area" id="stSum" hidden></section>`);
   const fYear=document.getElementById('fYear'), fTeam=document.getElementById('fTeam'), fState=document.getElementById('fState'), fQ=document.getElementById('fQ');
   fYear.onchange=()=>{ st.sYear=fYear.value; st.sCourses=null; st.sCF={}; render(); };
   fTeam.onchange=()=>{ st.sTeam=fTeam.value; render(); };
@@ -622,7 +653,14 @@ function mountStatus(){
     const L=[['부서명','이름','사번',...view.sel.map(c=>shortCourse(c)),'최종']];
     view.list.forEach(r=>L.push([r.e.team,r.e.name,r.e.empNo,...r.cells.map(x=>x?`${x.result}(${x.round})`:'미참석'),r.done?'완료':'미완료']));
     download(`법정교육_이수현황_${st.sYear}.csv`,csv(L)); };
-  document.getElementById('stPrint').onclick=()=>{ document.getElementById('pagestyle').textContent='@page{size:A4 landscape;margin:12mm}'; window.print(); };
+  st.sView=st.sView||'list';
+  const setView=v=>{ st.sView=v; document.getElementById('stList').hidden=v!=='list'; document.getElementById('stSum').hidden=v!=='sum';
+    document.querySelectorAll('.seg-b').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); };
+  document.querySelectorAll('.seg-b').forEach(b=>b.onclick=()=>setView(b.dataset.v)); setView(st.sView);
+  document.getElementById('stSumPrint').onclick=()=>{ const prev=st.sView; setView('sum');
+    document.getElementById('pagestyle').textContent='@page{size:A4 portrait;margin:12mm}'; window.print();
+    if(prev!=='sum') setTimeout(()=>setView(prev),300); };
+  document.getElementById('stPrint').onclick=()=>{ if(st.sView!=='list') setView('list'); document.getElementById('pagestyle').textContent='@page{size:A4 landscape;margin:12mm}'; window.print(); };
   window.onafterprint=()=>{ document.getElementById('pagestyle').textContent=''; };
   st.update=()=>{
     view=compute(); const {courses,sel,all,list}=view;
@@ -643,6 +681,7 @@ function mountStatus(){
       ${list.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.e.team)}</td><td><b>${esc(r.e.name)}</b></td><td>${esc(r.e.empNo)}</td>
         ${r.cells.map(x=>`<td><span class="pill ${x?(RCLS[x.result]||'p-idle'):'p-idle'}">${esc(cellText(x))}</span>${x?`<div class="sub">${esc(cellSub(x))}</div>`:''}</td>`).join('')}
         <td><b class="${r.done?'fin-ok':'fin-no'}">${r.done?'완료':'미완료'}</b></td></tr>`).join('')}</tbody></table></div>`;
+    drawSummary(view);
     document.querySelectorAll('.thf').forEach(el=>el.onchange=()=>{ st.sCF[el.dataset.c]=el.value; render(); });
     const rs=document.getElementById('cfReset'); if(rs) rs.onclick=()=>{ st.sCF={}; st.sTeam=''; st.sState=''; st.sQ=''; fQ.value=''; fState.value=''; render(); };
     document.getElementById('stFoot').innerHTML=`<div class="row between small" style="margin-top:14px"><span class="muted">판정: 과정별로 가장 좋은 결과(이수 &gt; 확인필요 &gt; 미이수 &gt; 불참) · 기록 없음은 '미참석' · 이수는 담당자 판정 변경 반영</span><span>확인자: 인사팀 ______________ (서명)</span></div>`;

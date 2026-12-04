@@ -200,3 +200,18 @@ a.sess:hover h3{color:var(--blue)}
 }
 /* 이수 현황 열 필터 */
 .thf{margin-top:6px;font:inherit;font-size:12px;font-weight:500;padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.95);color:var(--ink);max-width:120px}
+/* 이수 현황: 보기 전환 + 요약 */
+.seg{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;align-self:flex-start}
+.seg-b{border:0;background:transparent;padding:7px 14px;border-radius:7px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg-b.on{background:var(--navy);color:#fff}
+.sum-h{font-size:15px;margin:18px 0 8px}
+table.sum-t td{white-space:nowrap}
+table.sum-t tr.tot td{background:var(--soft);font-weight:700;border-top:2px solid var(--line)}
+@media print{
+  [hidden]{display:none!important}
+  table.sum-t{font-size:11px}
+  table.sum-t th{background:#dde8f4!important;color:#111!important;border:1px solid #999;padding:5px 4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.sum-t td{border:1px solid #999;padding:4px}
+  table.sum-t tr.tot td{background:#eef2f7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sum-h{break-after:avoid}
+}
